@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>C Static Code Analyzer — Quality Dashboard</title>
+  <meta name="description" content="Comprehensive static code quality analyzer for C programs. Detects bugs, security vulnerabilities, memory leaks, and performance issues.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-theme="dark">
+
+<!-- ═══════════════════ TOP NAV ════════════════════════ -->
+<header class="app-header">
+  <div class="brand">
+    <div class="brand-icon">⚡</div>
+    <div class="brand-text">
+      <span class="brand-title">C Analyzer</span>
+      <span class="brand-sub">Static Quality Analyzer</span>
+    </div>
+  </div>
+
+  <div class="header-center">
+    <div class="lang-pills">
+      <button class="lang-pill active" id="btnLangC" data-lang="c">C / C++</button>
+      <button class="lang-pill" id="btnLangPy" data-lang="python">Python</button>
+    </div>
+    <select class="std-select" id="cStandard" title="C standard">
+      <option value="c90">C90</option>
+      <option value="c99">C99</option>
+      <option value="c11" selected>C11</option>
+      <option value="c17">C17</option>
+      <option value="c23">C23</option>
+    </select>
+    <select class="std-select" id="sampleSelect" title="Load sample program" style="max-width:200px;">
+      <option value="">📁 Load Sample…</option>
+      <option value="numeric_edge_cases.c">⚡ Numeric & INT_MAX Hazards</option>
+      <option value="buggy_sample.c">🐛 Multi-Bug Sample</option>
+      <option value="clean_sample.c">✨ Clean Code Sample</option>
+      <option value="clone_demo.c">👯 Code Clone Demo</option>
+      <option value="complexity_demo.c">📈 Complexity Demo</option>
+      <option value="python_sample.py">🐍 Python Demo</option>
+    </select>
+  </div>
+
+  <div class="header-actions">
+    <button id="btnTheme" class="btn-icon" title="Toggle theme">🌙</button>
+    <button id="btnUpload" class="btn-icon" title="Upload .c file">📁</button>
+    <input type="file" id="fileInput" accept=".c,.h,.py" style="display:none">
+    <button id="btnClear" class="btn-ghost">Clear</button>
+    <button id="btnUndo" class="btn-ghost" disabled title="Undo fixes">↩ Undo</button>
+    <button id="btnExport" class="btn-ghost" disabled>Export ↓</button>
+    <button id="btnAutoFix" class="btn-secondary" disabled>Auto-Fix</button>
+    <button id="btnAnalyze" class="btn-primary">▶ Analyze</button>
+  </div>
+</header>
+
+<!-- ═══════════════════ MAIN SPLIT ════════════════════ -->
+<div class="workspace">
+
+  <!-- ──────────── LEFT: EDITOR ──────────── -->
+  <aside class="editor-pane">
+    <div class="pane-header">
+      <span class="pane-label" id="editorLabel">source.c</span>
+      <div class="pane-tools">
+        <span class="line-count" id="editorLineCount">0 lines</span>
+        <span class="cursor-pos" id="cursorPos">1:1</span>
+      </div>
+    </div>
+    <div class="editor-wrap">
+      <div class="line-nums" id="lineNums"></div>
+      <textarea
+        id="codeEditor"
+        spellcheck="false"
+        autocorrect="off"
+        autocapitalize="off"
+        autocomplete="off"
+        placeholder="// Paste or type C code here, then click ▶ Analyze
+// Keyboard: Ctrl+Enter to analyze, Tab to indent
+
+#include &lt;stdio.h&gt;
+
+int main() {
+    printf(&quot;Hello, World!\n&quot;);
+    return 0;
+}"
+      ></textarea>
+    </div>
+    <!-- Issue annotations rendered in overlay -->
+    <div class="editor-annotations" id="editorAnnotations"></div>
+  </aside>
+
+  <!-- ──────────── RIGHT: RESULTS ──────────── -->
+  <main class="results-pane">
+
+    <!-- Score Cards Strip -->
+    <div class="scores-strip" id="scoresStrip">
+      <div class="score-main" id="scoreMain">
+        <div class="score-ring" id="scoreRing">
+          <svg viewBox="0 0 80 80">
+            <circle cx="40" cy="40" r="34" class="ring-bg"/>
+            <circle cx="40" cy="40" r="34" class="ring-fill" id="ringFill"
+                    stroke-dasharray="0 213.6" stroke-dashoffset="53.4"/>
+          </svg>
+          <span class="score-val" id="scoreVal">--</span>
+        </div>
+        <div class="score-label">Quality Score</div>
+      </div>
+
+      <div class="sub-scores" id="subScores">
+        <div class="sub-score" data-dim="correctness">
+          <div class="sub-bar-wrap"><div class="sub-bar" id="barCorrectness"></div></div>
+          <span class="sub-label">Correctness</span>
+          <span class="sub-val" id="valCorrectness">--</span>
+        </div>
+        <div class="sub-score" data-dim="memory">
+          <div class="sub-bar-wrap"><div class="sub-bar" id="barMemory"></div></div>
+          <span class="sub-label">Memory</span>
+          <span class="sub-val" id="valMemory">--</span>
+        </div>
+        <div class="sub-score" data-dim="security">
+          <div class="sub-bar-wrap"><div class="sub-bar" id="barSecurity"></div></div>
+          <span class="sub-label">Security</span>
+          <span class="sub-val" id="valSecurity">--</span>
+        </div>
+        <div class="sub-score" data-dim="performance">
+          <div class="sub-bar-wrap"><div class="sub-bar" id="barPerformance"></div></div>
+          <span class="sub-label">Performance</span>
+          <span class="sub-val" id="valPerformance">--</span>
+        </div>
+        <div class="sub-score" data-dim="maintainability">
+          <div class="sub-bar-wrap"><div class="sub-bar" id="barMaintainability"></div></div>
+          <span class="sub-label">Maintainability</span>
+          <span class="sub-val" id="valMaintainability">--</span>
+        </div>
+        <div class="sub-score" data-dim="style">
+          <div class="sub-bar-wrap"><div class="sub-bar" id="barStyle"></div></div>
+          <span class="sub-label">Style</span>
+          <span class="sub-val" id="valStyle">--</span>
+        </div>
+      </div>
+
+      <div class="stats-pills" id="statsPills">
+        <div class="stat-pill pill-critical"><span id="cntCritical">0</span><span>Critical</span></div>
+        <div class="stat-pill pill-high"><span id="cntHigh">0</span><span>High</span></div>
+        <div class="stat-pill pill-major"><span id="cntMajor">0</span><span>Major</span></div>
+        <div class="stat-pill pill-minor"><span id="cntMinor">0</span><span>Minor</span></div>
+        <div class="stat-pill pill-info"><span id="cntInfo">0</span><span>Info</span></div>
+        <div class="stat-pill pill-debt"><span id="techDebt">0m</span><span>Tech Debt</span></div>
+      </div>
+    </div>
+
+    <!-- Tab Bar -->
+    <nav class="tabs">
+      <button class="tab active" data-tab="issues">
+        Issues <span class="tab-badge" id="issueBadge">0</span>
+      </button>
+      <button class="tab" data-tab="compiler">⚡ Compiler Pipeline</button>
+      <button class="tab" data-tab="hybrid">🛡️ Dynamic Hybrid</button>
+      <button class="tab" data-tab="checklist">📋 Rule Catalog</button>
+      <button class="tab" data-tab="metrics">Metrics</button>
+      <button class="tab" data-tab="flow">Program Flow</button>
+      <button class="tab" data-tab="fixes">Auto-Fix</button>
+      <button class="tab" data-tab="history">History</button>
+    </nav>
+
+    <!-- Tab Panels -->
+    <div class="tab-panels">
+
+      <!-- ── ISSUES TAB ── -->
+      <div class="panel active" id="panel-issues">
+        <div class="panel-toolbar">
+          <input type="text" id="issueSearch" class="search-box" placeholder="Search issues by message or rule ID…">
+          <div class="filter-row">
+            <label class="filter-chip active" data-sev="all">All</label>
+            <label class="filter-chip" data-sev="CRITICAL">Critical</label>
+            <label class="filter-chip" data-sev="HIGH">High</label>
+            <label class="filter-chip" data-sev="MAJOR">Major</label>
+            <label class="filter-chip" data-sev="MINOR">Minor</label>
+            <label class="filter-chip" data-sev="INFO">Info</label>
+          </div>
+          <div class="filter-row">
+            <select id="catFilter" class="cat-select">
+              <option value="">All Categories</option>
+            </select>
+            <select id="fixFilter" class="cat-select">
+              <option value="">All Fix Types</option>
+              <option value="safe">Safe fixes</option>
+              <option value="approval_required">Needs Approval</option>
+              <option value="manual">Manual</option>
+            </select>
+            <select id="sortBy" class="cat-select">
+              <option value="severity">Sort: Severity</option>
+              <option value="line">Sort: Line</option>
+              <option value="category">Sort: Category</option>
+            </select>
+          </div>
+        </div>
+        <div class="issues-list" id="issuesList">
+          <div class="empty-state">
+            <div class="empty-icon">🔍</div>
+            <div class="empty-title">No analysis run yet</div>
+            <div class="empty-sub">Paste C code and click <strong>▶ Analyze</strong> or press <kbd>Ctrl+Enter</kbd></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── COMPILER PIPELINE TAB ── -->
+      <div class="panel" id="panel-compiler">
+        <div class="compiler-pipeline-wrap">
+          <div class="compiler-pipeline-header">
+            <div>
+              <div class="pipeline-title">Classic 6-Phase Compiler Evaluation</div>
+              <div class="pipeline-sub">Complete trace across all compiler stages: Lexical ➔ Syntax ➔ Semantic ➔ Intermediate Code (TAC) ➔ Code Optimization ➔ Target Code Generation</div>
+            </div>
+            <div class="pipeline-badge" id="compilerOverallStatus">STATUS: READY</div>
+          </div>
+
+          <!-- Stepper Diagram matching textbook compiler pipeline -->
+          <div class="phase-stepper-box">
+            <div class="phase-stepper" id="phaseStepper">
+              <div class="phase-step active" data-phase="0">
+                <div class="step-num">Phase 1</div>
+                <div class="step-title">Lexical Analysis</div>
+                <div class="step-pill" id="pillPhase0">--</div>
+              </div>
+              <div class="phase-step-arrow">➔</div>
+              <div class="phase-step" data-phase="1">
+                <div class="step-num">Phase 2</div>
+                <div class="step-title">Syntax Analysis</div>
+                <div class="step-pill" id="pillPhase1">--</div>
+              </div>
+              <div class="phase-step-arrow">➔</div>
+              <div class="phase-step" data-phase="2">
+                <div class="step-num">Phase 3</div>
+                <div class="step-title">Semantic Analysis</div>
+                <div class="step-pill" id="pillPhase2">--</div>
+              </div>
+              <div class="phase-step-arrow">➔</div>
+              <div class="phase-step" data-phase="3">
+                <div class="step-num">Phase 4</div>
+                <div class="step-title">Intermediate Code (TAC)</div>
+                <div class="step-pill" id="pillPhase3">--</div>
+              </div>
+              <div class="phase-step-arrow">➔</div>
+              <div class="phase-step" data-phase="4">
+                <div class="step-num">Phase 5</div>
+                <div class="step-title">Code Optimization</div>
+                <div class="step-pill" id="pillPhase4">--</div>
+              </div>
+              <div class="phase-step-arrow">➔</div>
+              <div class="phase-step" data-phase="5">
+                <div class="step-num">Phase 6</div>
+                <div class="step-title">Target Code Synthesis</div>
+                <div class="step-pill" id="pillPhase5">--</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Active Phase Content Card -->
+          <div class="phase-detail-card" id="phaseDetailCard">
+            <div class="empty-state">
+              <div class="empty-icon">⚡</div>
+              <div class="empty-title">Run analysis to evaluate compiler pipeline</div>
+              <div class="empty-sub">Inspect tokens, AST, symbol table, Three-Address Code, optimizations, and target assembly.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── DYNAMIC HYBRID COMPILER TAB ── -->
+      <div class="panel" id="panel-hybrid">
+        <div class="hybrid-panel-wrap">
+          <div class="compiler-pipeline-header">
+            <div>
+              <div class="pipeline-title">🛡️ Hybrid Dynamic Runtime Safety & Canary Simulator</div>
+              <div class="pipeline-sub">Source-to-source canary instrumentation + dynamic heap state lifecycle simulator + input sanitization sentinels.</div>
+            </div>
+            <div class="pipeline-badge" id="hybridStatusBadge">HYBRID ENGINE: READY</div>
+          </div>
+
+          <!-- 4 Stat Metric Cards -->
+          <div class="hybrid-stat-grid">
+            <div class="hybrid-stat-card">
+              <div class="hsc-icon">🛡️</div>
+              <div class="hsc-val" id="hybridCanariesCount">0</div>
+              <div class="hsc-label">Dynamic Canaries Active</div>
+            </div>
+            <div class="hybrid-stat-card">
+              <div class="hsc-icon">📦</div>
+              <div class="hsc-val" id="hybridHeapBlocksCount">0</div>
+              <div class="hsc-label">Tracked Heap Allocations</div>
+            </div>
+            <div class="hybrid-stat-card">
+              <div class="hsc-icon">💧</div>
+              <div class="hsc-val" id="hybridLeakedBytes">0 B</div>
+              <div class="hsc-label">Simulated Memory Leaks</div>
+            </div>
+            <div class="hybrid-stat-card">
+              <div class="hsc-icon">⚔️</div>
+              <div class="hsc-val" id="hybridTrapsPrevented">0</div>
+              <div class="hsc-label">Attacks / Traps Prevented</div>
+            </div>
+          </div>
+
+          <!-- Section 1: Injected Dynamic Canaries Table -->
+          <div class="hybrid-section-card">
+            <div class="hybrid-section-title">
+              <span>1. Dynamic Canaries & Sentinels Injected (Source Instrumentation)</span>
+              <span class="chk-pill" id="hybridCanariesPill">0 guards</span>
+            </div>
+            <div class="compiler-table-wrap">
+              <table class="compiler-table" id="hybridCanariesTable">
+                <thead>
+                  <tr>
+                    <th>Target Line</th>
+                    <th>Canary Type</th>
+                    <th>Severity</th>
+                    <th>Dynamic Protection Action</th>
+                  </tr>
+                </thead>
+                <tbody id="hybridCanariesBody">
+                  <tr><td colspan="4" style="text-align:center;color:var(--text-3);padding:18px;">Run analysis to view injected dynamic canaries</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Section 2: Live Dynamic Heap Allocation State -->
+          <div class="hybrid-section-card">
+            <div class="hybrid-section-title">
+              <span>2. Simulated Dynamic Heap Allocation State</span>
+              <span class="chk-pill" id="hybridHeapPill">0 blocks</span>
+            </div>
+            <div class="compiler-table-wrap">
+              <table class="compiler-table" id="hybridHeapTable">
+                <thead>
+                  <tr>
+                    <th>Pointer</th>
+                    <th>Alloc Line</th>
+                    <th>Simulated Size</th>
+                    <th>State</th>
+                    <th>Guard Status</th>
+                  </tr>
+                </thead>
+                <tbody id="hybridHeapBody">
+                  <tr><td colspan="5" style="text-align:center;color:var(--text-3);padding:18px;">No dynamic heap allocations detected</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Section 3: Attack Vector & Canary Simulation -->
+          <div class="hybrid-section-card">
+            <div class="hybrid-section-title">
+              <span>3. Dynamic Runtime Attack Vectors & Canary Trap Stress Test</span>
+            </div>
+            <div class="compiler-table-wrap">
+              <table class="compiler-table" id="hybridVectorsTable">
+                <thead>
+                  <tr>
+                    <th>Test Vector Scenario</th>
+                    <th>Runtime Input Payload</th>
+                    <th>Canary Status</th>
+                    <th>Result / Containment</th>
+                  </tr>
+                </thead>
+                <tbody id="hybridVectorsBody">
+                  <tr><td colspan="4" style="text-align:center;color:var(--text-3);padding:18px;">Run analysis to simulate attack vectors</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Section 4: Instrumented Hybrid Code Diff Viewer -->
+          <div class="hybrid-section-card">
+            <div class="hybrid-section-title">
+              <span>4. Source-to-Source Dynamic Canary Instrumentation (Unified Diff)</span>
+            </div>
+            <div class="code-preview-block" id="hybridDiffViewer">// Dynamic instrumented diff will appear here after analysis.</div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ── RULE CATALOG & CHECKLIST TAB ── -->
+      <div class="panel" id="panel-checklist">
+        <div class="checklist-panel-wrap">
+          <div class="checklist-header">
+            <div>
+              <div class="pipeline-title">Comprehensive Error Detection & Optimization Checklist</div>
+              <div class="pipeline-sub">Standards-compliant rule taxonomy covering Categories A–O (Syntax, Memory, Undefined Behavior, Security, Concurrency) & Optimizations A–K.</div>
+            </div>
+            <div class="checklist-stats-pills" id="checklistStatsPills">
+              <!-- Rendered dynamically -->
+            </div>
+          </div>
+          <div class="checklist-toolbar">
+            <input type="text" id="checklistSearch" class="search-box" placeholder="Search rules by ID, keyword, standard (e.g. C99, CERT, CWE)…">
+            <select id="checklistSectionFilter" class="cat-select">
+              <option value="">All Checklist Sections</option>
+              <option value="1.A">1.A Syntax & Compilation</option>
+              <option value="1.B">1.B Type & Declaration</option>
+              <option value="1.C">1.C Uninitialized Data</option>
+              <option value="1.D">1.D Pointer & Memory</option>
+              <option value="1.E">1.E Undefined Behavior</option>
+              <option value="1.F">1.F Array & String</option>
+              <option value="1.G">1.G Integer & Arithmetic</option>
+              <option value="1.H">1.H Control Flow & Logic</option>
+              <option value="1.I">1.I Input Validation</option>
+              <option value="1.J">1.J Security Vulnerabilities</option>
+              <option value="1.K">1.K Files & OS Resources</option>
+              <option value="1.O">1.O Quality & Style</option>
+              <option value="2.A">2.A Time-Complexity Opt</option>
+              <option value="2.B">2.B Redundant Computation</option>
+              <option value="2.C">2.C Loop Optimization</option>
+              <option value="2.G">2.G Low-Level Optimization</option>
+            </select>
+            <select id="checklistSeverityFilter" class="cat-select">
+              <option value="">All Severities</option>
+              <option value="CRITICAL">Critical</option>
+              <option value="HIGH">High</option>
+              <option value="MAJOR">Major</option>
+              <option value="MEDIUM">Medium</option>
+              <option value="LOW">Low</option>
+              <option value="INFO">Info</option>
+            </select>
+            <select id="checklistFixFilter" class="cat-select">
+              <option value="">All Fix Types</option>
+              <option value="Safe auto-fix">Safe auto-fix</option>
+              <option value="Suggested fix">Suggested fix</option>
+              <option value="Manual review">Manual review</option>
+            </select>
+          </div>
+          <div class="checklist-grid" id="checklistGrid">
+            <!-- Cards rendered dynamically -->
+          </div>
+        </div>
+      </div>
+
+      <!-- ── METRICS TAB ── -->
+      <div class="panel" id="panel-metrics">
+        <div class="metrics-grid" id="metricsGrid">
+          <div class="empty-state">
+            <div class="empty-icon">📊</div>
+            <div class="empty-title">Run analysis to see metrics</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── PROGRAM FLOW TAB ── -->
+      <div class="panel" id="panel-flow">
+        <div class="cfg-container" id="cfgContainer">
+          <div class="empty-state">
+            <div class="empty-icon">🗺️</div>
+            <div class="empty-title">Run analysis to view control flow graph</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── AUTO-FIX TAB ── -->
+      <div class="panel" id="panel-fixes">
+        <div class="fix-header" id="fixHeader">
+          <div class="fix-stats" id="fixStats">Run analysis first to generate fixes</div>
+          <div class="fix-actions">
+            <button id="btnApplyFixes" class="btn-primary btn-sm" disabled>Apply All Fixes</button>
+            <button id="btnRejectFixes" class="btn-ghost btn-sm" disabled>Reject</button>
+          </div>
+        </div>
+        <div class="diff-viewer" id="diffViewer">
+          <pre id="diffContent">Fixes will appear here after analysis.</pre>
+        </div>
+        <div class="fixed-source-area" id="fixedSourceArea" style="display:none">
+          <div class="fixed-header">Fixed Source Code:</div>
+          <textarea id="fixedSourceEditor" class="fixed-editor" readonly></textarea>
+        </div>
+      </div>
+
+      <!-- ── HISTORY TAB ── -->
+      <div class="panel" id="panel-history">
+        <div class="history-list" id="historyList">
+          <div class="empty-state">
+            <div class="empty-icon">📋</div>
+            <div class="empty-title">No history yet</div>
+            <div class="empty-sub">Each analysis run is saved here</div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /tab-panels -->
+  </main>
+
+</div><!-- /workspace -->
+
+<!-- Loading Overlay -->
+<div class="loading-overlay" id="loadingOverlay" style="display:none">
+  <div class="loading-box">
+    <div class="spinner"></div>
+    <div class="loading-text" id="loadingText">Analyzing…</div>
+    <div class="loading-sub">Running 12 analysis passes</div>
+  </div>
+</div>
+
+<!-- Toast Notifications -->
+<div class="toast-area" id="toastArea"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

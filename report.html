@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Static Code Quality Analyzer Report — samples/buggy_sample.c</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --surface-border: #334155;
+            --text-primary: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #38bdf8;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --info: #6366f1;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: var(--bg);
+            color: var(--text-primary);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            padding: 2.5rem 2rem;
+            line-height: 1.6;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--surface-border);
+            padding-bottom: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        h1 { font-size: 1.8rem; font-weight: 700; color: #fff; }
+        .file-tag {
+            background: #0284c7;
+            padding: 0.3rem 0.8rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        .grid-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.25rem;
+            margin-bottom: 2.5rem;
+        }
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--surface-border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+        }
+        .card-val { font-size: 2.2rem; font-weight: 800; margin-top: 0.5rem; }
+        .score-circle { color: #ef4444; }
+        .section {
+            background: var(--surface);
+            border: 1px solid var(--surface-border);
+            border-radius: 12px;
+            padding: 1.75rem;
+            margin-bottom: 2rem;
+        }
+        .section h2 {
+            font-size: 1.35rem;
+            font-weight: 600;
+            margin-bottom: 1.25rem;
+            border-bottom: 1px solid var(--surface-border);
+            padding-bottom: 0.75rem;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+        th, td {
+            padding: 0.85rem 1rem;
+            border-bottom: 1px solid var(--surface-border);
+        }
+        th { color: var(--text-muted); font-size: 0.85rem; text-transform: uppercase; }
+        .badge {
+            display: inline-block;
+            padding: 0.2rem 0.6rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .badge.critical, .badge.danger { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+        .badge.major, .badge.warning { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+        .badge.minor, .badge.info { background: rgba(99, 102, 241, 0.2); color: #818cf8; }
+        .badge.healthy { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+        .fixable-pill {
+            background: rgba(16, 185, 129, 0.25);
+            color: #34d399;
+            font-size: 0.7rem;
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+            margin-left: 0.5rem;
+            font-weight: 600;
+        }
+        .issue-card {
+            background: #111827;
+            border-left: 4px solid #4b5563;
+            border-radius: 6px;
+            padding: 1rem 1.25rem;
+            margin-bottom: 1rem;
+        }
+        .issue-card.critical { border-left-color: var(--danger); }
+        .issue-card.major { border-left-color: var(--warning); }
+        .issue-card.minor { border-left-color: var(--info); }
+        .issue-header { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem; }
+        .issue-code { font-weight: 700; color: #fff; font-size: 0.9rem; }
+        .issue-loc { color: var(--text-muted); font-size: 0.85rem; }
+        .issue-msg { font-size: 0.95rem; margin-bottom: 0.5rem; }
+        .code-snippet {
+            background: #1e293b;
+            padding: 0.4rem 0.8rem;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.85rem;
+            color: #f1f5f9;
+            margin-bottom: 0.5rem;
+        }
+        .issue-suggestion { color: #34d399; font-size: 0.85rem; }
+        .clone-card {
+            background: #111827;
+            border: 1px solid var(--surface-border);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+        .clone-title { font-weight: 700; color: #38bdf8; margin-bottom: 0.5rem; }
+        .clone-desc { color: var(--text-muted); font-size: 0.85rem; margin-top: 0.5rem; }
+        .diff-box {
+            background: #020617;
+            border: 1px solid var(--surface-border);
+            border-radius: 8px;
+            padding: 1rem;
+            overflow-x: auto;
+            font-family: monospace;
+            font-size: 0.85rem;
+        }
+        .diff-add { color: #34d399; display: block; }
+        .diff-del { color: #f87171; display: block; }
+        .diff-hunk { color: #38bdf8; display: block; }
+        footer {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            margin-top: 3rem;
+            border-top: 1px solid var(--surface-border);
+            padding-top: 1.5rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div>
+                <h1>Static Code Quality Analyzer</h1>
+                <p style="color: var(--text-muted); font-size: 0.9rem;">Compiler Course Capstone Project</p>
+            </div>
+            <span class="file-tag">samples/buggy_sample.c</span>
+        </header>
+
+        <div class="grid-cards">
+            <div class="card">
+                <div style="color: var(--text-muted); font-size: 0.85rem;">HEALTH SCORE</div>
+                <div class="card-val score-circle">59.0/100</div>
+            </div>
+            <div class="card">
+                <div style="color: var(--text-muted); font-size: 0.85rem;">TOTAL ISSUES</div>
+                <div class="card-val" style="color: #ef4444;">12</div>
+            </div>
+            <div class="card">
+                <div style="color: var(--text-muted); font-size: 0.85rem;">CRITICAL / MAJOR</div>
+                <div class="card-val" style="color: #f59e0b;">4</div>
+            </div>
+            <div class="card">
+                <div style="color: var(--text-muted); font-size: 0.85rem;">AVG COGNITIVE COMPLEXITY</div>
+                <div class="card-val" style="color: #38bdf8;">0.3</div>
+            </div>
+        </div>
+
+        <section class="section">
+            <h2>📊 Function Complexity & Metrics (Novelty 1: Cognitive Complexity)</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Function</th>
+                        <th>LOC</th>
+                        <th>Cyclomatic</th>
+                        <th>Cognitive</th>
+                        <th>Max Nesting</th>
+                        <th>Halstead Vol</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    
+            <tr>
+                <td><strong>processNumbers</strong></td>
+                <td>7</td>
+                <td>2</td>
+                <td><span class="badge healthy">1</span></td>
+                <td>1</td>
+                <td>83.8</td>
+            </tr>
+            
+            <tr>
+                <td><strong>calculateTotal</strong></td>
+                <td>2</td>
+                <td>1</td>
+                <td><span class="badge healthy">0</span></td>
+                <td>0</td>
+                <td>18.1</td>
+            </tr>
+            
+            <tr>
+                <td><strong>main</strong></td>
+                <td>3</td>
+                <td>1</td>
+                <td><span class="badge healthy">0</span></td>
+                <td>0</td>
+                <td>31.7</td>
+            </tr>
+            
+                </tbody>
+            </table>
+        </section>
+
+        <section class="section">
+            <h2>⚠️ Code Quality & Static Analysis Issues (12)</h2>
+            
+            <div class="issue-card major">
+                <div class="issue-header">
+                    <span class="badge major">MAJOR</span>
+                    <span class="issue-code">SEM-001</span>
+                    <span class="issue-loc">Line 7:5</span>
+                    
+                </div>
+                <div class="issue-msg">Function 'processNumbers' may not return a value on all paths</div>
+                <div class="code-snippet"><code>Line 7: int processNumbers(int inputVal) {</code></div>
+                
+            </div>
+            
+            <div class="issue-card major">
+                <div class="issue-header">
+                    <span class="badge major">MAJOR</span>
+                    <span class="issue-code">CFA-002</span>
+                    <span class="issue-loc">Line 7:5</span>
+                    <span class="fixable-pill">Auto-Fixable</span>
+                </div>
+                <div class="issue-msg">Function 'processNumbers' may not return a value on all paths</div>
+                <div class="code-snippet"><code>Line 7: int processNumbers(int inputVal) {</code></div>
+                <div class="issue-suggestion">💡 <strong>Suggestion:</strong> Add a return statement at the end of function 'processNumbers'</div>
+            </div>
+            
+            <div class="issue-card major">
+                <div class="issue-header">
+                    <span class="badge major">MAJOR</span>
+                    <span class="issue-code">CFA-003</span>
+                    <span class="issue-loc">Line 14:13</span>
+                    <span class="fixable-pill">Auto-Fixable</span>
+                </div>
+                <div class="issue-msg">Dead code after return/break/continue statement</div>
+                <div class="code-snippet"><code>Line 14: int deadVar = 999;</code></div>
+                <div class="issue-suggestion">💡 <strong>Suggestion:</strong> Remove the dead code or restructure the control flow</div>
+            </div>
+            
+            <div class="issue-card critical">
+                <div class="issue-header">
+                    <span class="badge critical">CRITICAL</span>
+                    <span class="issue-code">DFA-002</span>
+                    <span class="issue-loc">Line 8:9</span>
+                    <span class="fixable-pill">Auto-Fixable</span>
+                </div>
+                <div class="issue-msg">Variable 'uninitVar' may be used before initialization</div>
+                <div class="code-snippet"><code>Line 8: int uninitVar;</code></div>
+                <div class="issue-suggestion">💡 <strong>Suggestion:</strong> Initialize 'uninitVar' at declaration: int uninitVar = 0;</div>
+            </div>
+            
+            <div class="issue-card minor">
+                <div class="issue-header">
+                    <span class="badge minor">MINOR</span>
+                    <span class="issue-code">DFA-001</span>
+                    <span class="issue-loc">Line 10:9</span>
+                    <span class="fixable-pill">Auto-Fixable</span>
+                </div>
+                <div class="issue-msg">Variable 'unusedCounter' is declared but never used</div>
+                <div class="code-snippet"><code>Line 10: int unusedCounter = 100;</code></div>
+                <div class="issue-suggestion">💡 <strong>Suggestion:</strong> Remove the unused variable 'unusedCounter' or prefix with '_'</div>
+            </div>
+            
+            <div class="issue-card minor">
+                <div class="issue-header">
+                    <span class="badge minor">MINOR</span>
+                    <span class="issue-code">DFA-001</span>
+                    <span class="issue-loc">Line 27:9</span>
+                    <span class="fixable-pill">Auto-Fixable</span>
+                </div>
+                <div class="issue-msg">Variable 'result' is declared but never used</div>
+                <div class="code-snippet"><code>Line 27: int result = processNumbers(42);</code></div>
+                <div class="issue-suggestion">💡 <strong>Suggestion:</strong> Remove the unused variable 'result' or prefix with '_'</div>
+            </div>
+            
+            <div class="issue-card minor">
+                <div class="issue-header">
+                    <span class="badge minor">MINOR</span>
+                    <span class="issue-code">DFA-001</span>
+                    <span class="issue-loc">Line 28:9</span>
+                    <span class="fixable-pill">Auto-Fixable</span>
+                </div>
+                <div class="issue-msg">Variable 'finalPrice' is declared but never used</div>
+                <div class="code-snippet"><code>Line 28: int finalPrice = calculateTotal(250);</code></div>
+                <div class="issue-suggestion">💡 <strong>Suggestion:</strong> Remove the unused variable 'finalPrice' or prefix with '_'</div>
+            </div>
+            
+            <div class="issue-card minor">
+                <div class="issue-header">
+                    <span class="badge minor">MINOR</span>
+                    <span class="issue-code">STY-004</span>
+                    <span class="issue-loc">Line 12:17</span>
+                    
+                </div>
+                <div class="issue-msg">Magic number 500 should be a named constant</div>
+                <div class="code-snippet"><code>Line 12: if (total &gt; 500) {</code></div>
+                <div class="issue-suggestion">💡 <strong>Suggestion:</strong> Define as: #define CONSTANT_NAME 500</div>
+            </div>
+            
+            <div class="issue-card minor">
+                <div class="issue-header">
+                    <span class="badge minor">MINOR</span>
+                    <span class="issue-code">STY-004</span>
+                    <span class="issue-loc">Line 14:23</span>
+                    
+                </div>
+                <div class="issue-msg">Magic number 999 should be a named constant</div>
+                <div class="code-snippet"><code>Line 14: int deadVar = 999;</code></div>
+                <div class="issue-suggestion">💡 <strong>Suggestion:</strong> Define as: #define CONSTANT_NAME 999</div>
+            </div>
+            
+            <div class="issue-card minor">
+                <div class="issue-header">
+                    <span class="badge minor">MINOR</span>
+                    <span class="issue-code">STY-004</span>
+                    <span class="issue-loc">Line 22:19</span>
+                    
+                </div>
+                <div class="issue-msg">Magic number 18 should be a named constant</div>
+                <div class="code-snippet"><code>Line 22: int taxRate = 18;</code></div>
+                <div class="issue-suggestion">💡 <strong>Suggestion:</strong> Define as: #define CONSTANT_NAME 18</div>
+            </div>
+            
+            <div class="issue-card minor">
+                <div class="issue-header">
+                    <span class="badge minor">MINOR</span>
+                    <span class="issue-code">STY-004</span>
+                    <span class="issue-loc">Line 27:33</span>
+                    
+                </div>
+                <div class="issue-msg">Magic number 42 should be a named constant</div>
+                <div class="code-snippet"><code>Line 27: int result = processNumbers(42);</code></div>
+                <div class="issue-suggestion">💡 <strong>Suggestion:</strong> Define as: #define CONSTANT_NAME 42</div>
+            </div>
+            
+            <div class="issue-card minor">
+                <div class="issue-header">
+                    <span class="badge minor">MINOR</span>
+                    <span class="issue-code">STY-004</span>
+                    <span class="issue-loc">Line 28:37</span>
+                    
+                </div>
+                <div class="issue-msg">Magic number 250 should be a named constant</div>
+                <div class="code-snippet"><code>Line 28: int finalPrice = calculateTotal(250);</code></div>
+                <div class="issue-suggestion">💡 <strong>Suggestion:</strong> Define as: #define CONSTANT_NAME 250</div>
+            </div>
+            
+        </section>
+
+        
+
+        
+            <section class="section">
+                <h2>🔧 Auto-Fix Code Diff (Novelty 2)</h2>
+                <div class="diff-box">
+                    <pre><span class="diff-del">--- a/source.c</span><br><span class="diff-add">+++ b/source.c</span><br><span class="diff-hunk">@@ -1,21 +1,11 @@</span><br><span class="diff-del">-/*</span><br><span class="diff-del">- * Buggy C Sample Code</span><br><span class="diff-del">- * Contains uninitialized variable, unreachable code, missing returns,</span><br><span class="diff-del">- * camelCase naming, unused variables, and magic numbers.</span><br><span class="diff-del">- */</span><br><span class="diff-del">-</span><br><span> int processNumbers(int inputVal) {</span><br><span class="diff-del">-    int uninitVar;</span><br><span class="diff-add">+    int uninitVar = 0;</span><br><span>     int total = inputVal + uninitVar;</span><br><span>     int unusedCounter = 100;</span><br><span class="diff-del">-</span><br><span>     if (total &gt; 500) {</span><br><span>         return total;</span><br><span class="diff-del">-        int deadVar = 999;</span><br><span class="diff-del">-        deadVar = deadVar + 1;</span><br><span>     }</span><br><span class="diff-del">-</span><br><span class="diff-del">-    /* Missing return statement for non-void function! */</span><br><span class="diff-add">+    return 0;</span><br><span> }</span><br><span> </span><br><span> int calculateTotal(int basePrice) {</span></pre>
+                </div>
+            </section>
+            
+
+        <footer>
+            Generated by Static Code Quality Analyzer — Featuring Cognitive Complexity, Auto-Fix Engine & Clone Detection.
+        </footer>
+    </div>
+</body>
+</html>

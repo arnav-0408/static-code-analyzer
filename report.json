@@ -1,0 +1,197 @@
+{
+  "file": "samples/buggy_sample.c",
+  "health_score": 59,
+  "metrics": {
+    "total_lines": 30,
+    "code_lines": 23,
+    "comment_lines": 2,
+    "blank_lines": 5,
+    "total_functions": 3,
+    "avg_cyclomatic": 1.33,
+    "avg_cognitive": 0.33,
+    "max_cyclomatic": 2,
+    "max_cognitive": 1
+  },
+  "functions": [
+    {
+      "name": "processNumbers",
+      "loc": 7,
+      "cyclomatic_complexity": 2,
+      "cognitive_complexity": 1,
+      "nesting_depth": 1,
+      "parameter_count": 1,
+      "halstead_volume": 83.76,
+      "halstead_difficulty": 3.61,
+      "halstead_effort": 302.47
+    },
+    {
+      "name": "calculateTotal",
+      "loc": 2,
+      "cyclomatic_complexity": 1,
+      "cognitive_complexity": 0,
+      "nesting_depth": 0,
+      "parameter_count": 1,
+      "halstead_volume": 18.09,
+      "halstead_difficulty": 2.0,
+      "halstead_effort": 36.19
+    },
+    {
+      "name": "main",
+      "loc": 3,
+      "cyclomatic_complexity": 1,
+      "cognitive_complexity": 0,
+      "nesting_depth": 0,
+      "parameter_count": 0,
+      "halstead_volume": 31.7,
+      "halstead_difficulty": 2.0,
+      "halstead_effort": 63.4
+    }
+  ],
+  "issues": [
+    {
+      "code": "SEM-001",
+      "severity": "MAJOR",
+      "message": "Function 'processNumbers' may not return a value on all paths",
+      "line": 7,
+      "column": 5,
+      "category": "Semantic",
+      "suggestion": "",
+      "fixable": false
+    },
+    {
+      "code": "CFA-002",
+      "severity": "MAJOR",
+      "message": "Function 'processNumbers' may not return a value on all paths",
+      "line": 7,
+      "column": 5,
+      "category": "Control Flow",
+      "suggestion": "Add a return statement at the end of function 'processNumbers'",
+      "fixable": true
+    },
+    {
+      "code": "CFA-003",
+      "severity": "MAJOR",
+      "message": "Dead code after return/break/continue statement",
+      "line": 14,
+      "column": 13,
+      "category": "Control Flow",
+      "suggestion": "Remove the dead code or restructure the control flow",
+      "fixable": true
+    },
+    {
+      "code": "DFA-002",
+      "severity": "CRITICAL",
+      "message": "Variable 'uninitVar' may be used before initialization",
+      "line": 8,
+      "column": 9,
+      "category": "Data Flow",
+      "suggestion": "Initialize 'uninitVar' at declaration: int uninitVar = 0;",
+      "fixable": true
+    },
+    {
+      "code": "DFA-001",
+      "severity": "MINOR",
+      "message": "Variable 'unusedCounter' is declared but never used",
+      "line": 10,
+      "column": 9,
+      "category": "Data Flow",
+      "suggestion": "Remove the unused variable 'unusedCounter' or prefix with '_'",
+      "fixable": true
+    },
+    {
+      "code": "DFA-001",
+      "severity": "MINOR",
+      "message": "Variable 'result' is declared but never used",
+      "line": 27,
+      "column": 9,
+      "category": "Data Flow",
+      "suggestion": "Remove the unused variable 'result' or prefix with '_'",
+      "fixable": true
+    },
+    {
+      "code": "DFA-001",
+      "severity": "MINOR",
+      "message": "Variable 'finalPrice' is declared but never used",
+      "line": 28,
+      "column": 9,
+      "category": "Data Flow",
+      "suggestion": "Remove the unused variable 'finalPrice' or prefix with '_'",
+      "fixable": true
+    },
+    {
+      "code": "STY-004",
+      "severity": "MINOR",
+      "message": "Magic number 500 should be a named constant",
+      "line": 12,
+      "column": 17,
+      "category": "Style",
+      "suggestion": "Define as: #define CONSTANT_NAME 500",
+      "fixable": false
+    },
+    {
+      "code": "STY-004",
+      "severity": "MINOR",
+      "message": "Magic number 999 should be a named constant",
+      "line": 14,
+      "column": 23,
+      "category": "Style",
+      "suggestion": "Define as: #define CONSTANT_NAME 999",
+      "fixable": false
+    },
+    {
+      "code": "STY-004",
+      "severity": "MINOR",
+      "message": "Magic number 18 should be a named constant",
+      "line": 22,
+      "column": 19,
+      "category": "Style",
+      "suggestion": "Define as: #define CONSTANT_NAME 18",
+      "fixable": false
+    },
+    {
+      "code": "STY-004",
+      "severity": "MINOR",
+      "message": "Magic number 42 should be a named constant",
+      "line": 27,
+      "column": 33,
+      "category": "Style",
+      "suggestion": "Define as: #define CONSTANT_NAME 42",
+      "fixable": false
+    },
+    {
+      "code": "STY-004",
+      "severity": "MINOR",
+      "message": "Magic number 250 should be a named constant",
+      "line": 28,
+      "column": 37,
+      "category": "Style",
+      "suggestion": "Define as: #define CONSTANT_NAME 250",
+      "fixable": false
+    }
+  ],
+  "clones": [],
+  "applied_fixes": [
+    {
+      "code": "DFA-002",
+      "line": 8,
+      "description": "Initialized variable 'uninitVar' to safe default (0)",
+      "variable": "uninitVar"
+    },
+    {
+      "code": "CFA-001",
+      "line": 14,
+      "description": "Pruned unreachable statement at line 14"
+    },
+    {
+      "code": "CFA-001",
+      "line": 15,
+      "description": "Pruned unreachable statement at line 15"
+    },
+    {
+      "code": "CFA-002",
+      "line": 7,
+      "description": "Appended default return statement to 'processNumbers' (int)",
+      "function": "processNumbers"
+    }
+  ]
+}

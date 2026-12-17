@@ -1,0 +1,25 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Databases & Logs
+*.db
+*.sqlite*
+*.log
+
+# Chat History & Course Reports
+FULL_CHAT_HISTORY.md
+FULL_CHAT_HISTORY.txt
+*.pdf
+*.docx
+vit_logo_0.png
+
+# Environment & IDE
+.env
+.env.*
+.vscode/
+.idea/
+.DS_Store
