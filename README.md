@@ -1,188 +1,142 @@
-# 🔍 Static Code Quality Analyzer (Compiler Capstone Project)
+﻿# Static Code Quality Analyzer & Automated Repair Engine
 
-An end-to-end **Static Code Quality Analyzer and Automated Repair Engine** for C source code, built entirely from scratch using compiler theory principles.
-
-Unlike superficial regex-based linters, this tool implements the full compiler front-end pipeline—**Lexer**, **Recursive Descent Parser**, **Abstract Syntax Tree (AST)**, **Lexical Scoping & Symbol Table**, **Type Checker**, and **Control Flow Graph (CFG)**—coupled with data-flow analysis, code synthesis, and multi-format reporting.
+An end-to-end **Static Code Quality Analyzer, Compiler Pipeline Evaluator, Hybrid Runtime Instrumentation Engine, and Automated Repair Tool** for **C** and **Python**, built from scratch using compiler theory principles in pure Python with zero external `pip` dependencies.
 
 ---
 
-## 🌟 Key Project Novelties
+## What It Does
 
-This project features **3 distinct, research-backed novelties** that exceed standard compiler coursework expectations:
+Unlike regex-based linters, this tool implements a multi-phase compiler pipeline—from lexical scanning and recursive-descent parsing to AST construction, type checking, Control Flow Graph (CFG) generation, Three-Address Code (TAC) IR optimization, data-flow/control-flow analysis, semantic clone detection, automated AST-based code repair, and dynamic canary instrumentation—exposed via both a **CLI** and an interactive **Web Dashboard**.
 
-### ★ Novelty 1: Cognitive Complexity Analysis (SonarSource 2017 Model)
-Standard linters stop at **McCabe's Cyclomatic Complexity** ($M = E - N + 2P$), which solely counts decision points in the graph without considering human readability. 
-This analyzer implements **Cognitive Complexity**:
-* **Nesting Penalties**: Deeply nested control structures incur compounding difficulty penalties ($+1$ for outer `if`, $+2$ for nested `if`, $+3$ for inner loop).
-* **Linear Boolean Chains**: Consecutive logical operators of the same type (`a && b && c`) count as $+1$, rather than bloating the score like Cyclomatic Complexity.
-* **Structural Break Penalties**: Switch statements and guard clauses are treated naturally without penalizing clean architecture.
+### Key Capabilities
 
-```c
-// Cyclomatic = 4, Cognitive = 7 (High mental burden due to nesting)
-if (a > 0) {                     // +1
-    if (b > 10) {                // +2 (nesting penalty)
-        while (c > 0) {          // +3 (compounded nesting penalty)
-            score += c--;
-        }
-    }
-}
-
-// Cyclomatic = 3, Cognitive = 1 (Low mental burden, linear flow)
-if (a > 0 && b > 0 && c > 0) {   // +1 (no nesting, single mental decision)
-    return 1;
-}
-```
-
----
-
-### ★ Novelty 2: Auto-Fix Engine & Code Synthesis (AST Rewriter + Unparser)
-Bridges **Compiler Analysis** and **Compiler Synthesis**:
-1. Inspects detected static issues (`DFA-001`, `DFA-002`, `CFA-001`, `CFA-003`).
-2. Mutates and transforms the AST in-memory (AST Rewriting).
-3. **Unparses** the modified AST back into clean, properly-indented C source code.
-4. Generates standard **Unified Diffs** with terminal colorization (`--diff`) or applies repairs directly (`--fix`).
-
-**Supported Automated Repairs:**
-* **Uninitialized Variables**: Auto-inserts safe type-specific default initializers (`int` $\to 0$, pointer $\to \text{NULL}$, `float` $\to 0.0$).
-* **Dead Code Pruning**: Strips unreachable statements trailing `return`, `break`, or `continue`.
-* **Missing Returns**: Injects default return statements into non-void functions.
-* **Identifier Refactoring**: Auto-converts non-standard `camelCase` identifiers to idiomatic `snake_case` across declarations and references.
+- **Full C Compiler Front-End & IR Pipeline**:
+  - **Lexer & Tokens (`tokens.py`, `lexer.py`)**: Finite-state tokenization with line/column tracking.
+  - **Recursive Descent Parser & Typed AST (`parser.py`, `ast_nodes.py`)**: LL(k) parsing into an AST with Visitor support.
+  - **Symbol Table & Type Checker (`symbol_table.py`, `type_checker.py`)**: Lexical scope resolution and semantic type validation.
+  - **Control Flow Graph (`cfg.py`)**: Basic-block partitioning, conditional edges, and loop back-edges.
+  - **IR, Optimization & Target Codegen (`ir_generator.py`)**: Three-Address Code (TAC) generation, constant folding, dead-code elimination, copy propagation, and x86_64/assembly target simulation.
+- **Cognitive & Structural Complexity Metrics (`analysis.py`)**:
+  - Implements **Cognitive Complexity** (SonarSource 2017 nesting penalties and linear boolean-chain rules) alongside **McCabe Cyclomatic Complexity** and **Halstead** metrics.
+- **Automated Repair & Code Synthesis (`autofix.py`)**:
+  - Rewrites the AST in-memory to fix issues (e.g., uninitialized variables, unreachable dead code, missing return statements, naming conventions) and unparses clean source code with unified diffs (`--diff`) or in-place output (`--fix`).
+- **Semantic Code Clone Detection (`clones.py`)**:
+  - Canonicalizes AST subtrees (`$ID0`, `$ID1`, ...) and hashes structures to detect exact (**Type-1**), parameterized (**Type-2**), and Jaccard near-miss (**Type-3**) clones.
+- **Inter-Procedural Call Graph & Rule Checklist (`callgraph.py`, `checklist.py`, `audit_rules.py`)**:
+  - Builds function call graphs and evaluates categorized error-detection and security/maintainability rules.
+- **Python Multi-Language Support (`python_analyzer.py`)**:
+  - Uses Python's standard `ast` module to analyze Python files for cognitive/cyclomatic complexity, unreachable code, mutable default arguments, bare `except`, unused variables, dangerous built-ins (`eval`/`exec`), clones, CFG, and deterministic auto-fixes.
+- **Hybrid Dynamic Instrumentation (`hybrid_engine.py`)**:
+  - Injects runtime safety canaries into C code (`malloc`/`calloc` ceiling guards, array bounds checks, post-free nullification / use-after-free traps, and input sanitization) and provides a dynamic memory & canary simulator.
+- **Encrypted Audit Vault (`audit_logger.py`, `vault_manager.py`, `Open_Audit_Vault.bat`)**:
+  - Stores diagnostics and remediation diffs in an encrypted SQLite container (`audit_vault.db`) using 256-bit keystream encryption + HMAC-SHA256 verification, with GUI/CLI export to Markdown or JSON.
+- **Interactive Web Dashboard & Multi-Format Reporting (`server.py`, `web/`, `reporter.py`)**:
+  - Serves a local web UI (`web/index.html`, `web/app.js`, `web/style.css`) and exports ANSI console, HTML, and JSON reports.
 
 ---
 
-### ★ Novelty 3: Semantic Code Clone Detection (Type-1 & Type-2 Clones)
-Detects algorithmic duplication even when variable names and literals differ:
-* **AST Subtree Canonicalization**: Linearizes AST nodes and replaces identifiers with sequential placeholder tokens (`$ID0`, `$ID1`, etc.).
-* **Structural Hashing**: Computes SHA-256 hashes of canonicalized ASTs to pinpoint exact clones (**Type-1**) and parameterized clones (**Type-2**).
-* **Jaccard Subtree Similarity**: Computes similarity scores for near-miss clones (**Type-3**).
+## Tech Stack
+
+| Layer | Technologies |
+| :--- | :--- |
+| **Core Engine** | Python 3.9+ standard library only (zero external `pip` packages) |
+| **Python Analysis** | Python built-in `ast` module |
+| **Web Server & API** | Python `http.server` (`server.py`) |
+| **Web Frontend** | Vanilla HTML5, CSS3, and JavaScript (`web/index.html`, `web/style.css`, `web/app.js`) |
+| **Audit Vault** | `sqlite3` + PBKDF2 / HMAC-SHA256 authenticated encryption (`audit_logger.py`, `vault_manager.py`) |
 
 ---
 
-## 🏗️ Compiler Architecture & Pipeline
+## Compiler Architecture & Pipeline
 
 ```mermaid
 graph TD
-    A[C Source Code] --> B[Lexer / Scanner]
-    B -->|Token Stream| C[Recursive Descent Parser]
-    C -->|AST Nodes| D[Symbol Table & Type Checker]
-    D -->|Decorated AST| E[CFG Builder]
-    E -->|Basic Blocks & Edges| F[Analysis Engine]
-
-    subgraph Analysis Engine
-        F --> G[Control Flow Analyzer]
-        F --> H[Data Flow Analyzer]
-        F --> I[Cognitive & Halstead Metrics]
-        F --> J[Semantic Clone Detector]
-        F --> K[Call Graph Builder]
-    end
-
-    Analysis Engine --> L[Auto-Fix Engine / AST Unparser]
-    Analysis Engine --> M[Reporting Engine]
-
-    subgraph Outputs
-        L --> N[Unified Diff / Fixed Source]
-        M --> O[ANSI Console Dashboard]
-        M --> P[Interactive HTML Report]
-        M --> Q[JSON CI/CD Export]
-    end
+    A[C / Python Source Code] --> B[Lexer & Parser / Python AST]
+    B --> C[Symbol Table & Type Checker]
+    C --> D[CFG Builder]
+    D --> E[IR Generator & Optimizer]
+    D --> F[Analysis Engine: DFA, CFA, Cognitive Complexity, Clones, Call Graph]
+    F --> G[Auto-Fix AST Rewriter / Hybrid Canary Injector]
+    F --> H[Reporter: Console / HTML / JSON / Web Dashboard]
 ```
 
 ---
 
-## 📁 Project Structure
+## Project Structure
 
-```
+```text
 static-code-analyzer/
-├── tokens.py           # Token types and Token dataclass
-├── lexer.py            # Lexical analyzer / scanner with source tracking
-├── ast_nodes.py        # Typed AST hierarchy & Visitor pattern base
-├── parser.py           # LL(k) Recursive Descent Parser
-├── symbol_table.py     # Hierarchical lexical scoping & Symbol records
-├── type_checker.py     # Semantic type verification & reference resolution
-├── cfg.py              # Control Flow Graph & Basic Block construction
-├── analysis.py         # Control flow, Data flow, Cognitive metrics & Style
-├── autofix.py          # ★ Novelty 2: AST rewriting, unparser & diff generator
-├── clones.py           # ★ Novelty 3: Semantic Type-1 & Type-2 clone detector
-├── callgraph.py        # Call graph, cycle detection & dead function analysis
-├── reporter.py         # ANSI Console, HTML dashboard, and JSON reports
-├── main.py             # Unified CLI driver
-├── test_analyzer.py    # Automated test suite (11 unit tests)
-└── samples/
-    ├── clean_sample.c       # Clean reference C code (Score: 96/100)
-    ├── buggy_sample.c       # Trigger code for DFA/CFA issues & auto-fix
-    ├── complexity_demo.c   # Comparison of Cyclomatic vs Cognitive complexity
-    └── clone_demo.c        # Demonstrates Type-1 and Type-2 code clones
+├── main.py                        # CLI entry point for C analysis, graphs, and auto-fix
+├── server.py                      # HTTP server + JSON API for the web dashboard
+├── web/                           # Web UI (index.html, app.js, style.css)
+├── tokens.py / lexer.py           # Lexical analyzer & token definitions
+├── ast_nodes.py / parser.py       # Typed AST hierarchy & LL(k) recursive descent parser
+├── symbol_table.py / type_checker.py  # Scope resolution & semantic type checking
+├── cfg.py                         # Control Flow Graph builder
+├── ir_generator.py                # TAC IR generation, optimization, and target codegen
+├── analysis.py                    # DFA, CFA, Cognitive Complexity, Halstead, Style rules
+├── autofix.py                     # AST rewriting & source synthesis engine
+├── clones.py                      # AST canonicalization & Type-1/2/3 clone detector
+├── callgraph.py                   # Inter-procedural call graph builder
+├── python_analyzer.py             # Python AST-based static analyzer, CFG, & auto-fix
+├── hybrid_engine.py               # Runtime C canary injection & memory/canary simulator
+├── checklist.py / audit_rules.py  # Categorized rule taxonomy and audit policy
+├── reporter.py                    # ANSI console, HTML, and JSON reporters
+├── audit_logger.py / vault_manager.py  # Encrypted SQLite audit vault & exporter
+├── samples/                       # Sample C & Python programs for testing/demos
+└── test_*.py                      # Automated unit & integration test suites
 ```
 
 ---
 
-## 🚀 Getting Started
+## Getting Started
 
 ### Prerequisites
-* Python 3.9+ (No external pip dependencies required; uses Python standard library for maximum portability and zero-friction grading).
 
-### Run the Automated Test Suite
+- **Python 3.9+** (no `pip install` required)
+
+### Launch the Web Dashboard
+
 ```bash
-python test_analyzer.py
+python server.py
 ```
-*Output: 11 tests run and pass in ~0.02s.*
 
----
+Then open the dashboard URL printed in the terminal in your browser.
 
-## 💻 CLI Usage Guide
+**Server API Endpoints:**
+- `GET /api/samples` — Load built-in sample programs
+- `GET /api/checklist` — Retrieve categorized rule checklist
+- `GET /api/history` — View recent analysis runs
+- `POST /api/analyze` — Run full multi-pass static analysis
+- `POST /api/fix` — Generate unified diff and repaired source
+- `POST /api/hybrid/instrument` — Inject C dynamic safety canaries
+- `POST /api/hybrid/simulate` — Run the dynamic memory & canary simulator
+- `POST /api/export/json` — Export analysis output as JSON
 
-### 1. Basic Analysis (Console Report)
+### CLI Usage (`main.py`)
+
 ```bash
+# Run full analysis with console report
 python main.py samples/buggy_sample.c
-```
 
-### 2. View Unified Auto-Fix Diff (Novelty 2)
-```bash
+# Preview unified auto-fix diff
 python main.py samples/buggy_sample.c --diff
-```
 
-### 3. Automatically Apply Fixes
-```bash
+# Apply automated fixes to a .fixed.c file
 python main.py samples/buggy_sample.c --fix
-```
-*Creates `samples/buggy_sample.c.fixed.c` with all repair patches applied.*
 
-### 4. Export Interactive HTML Report
-```bash
+# Export HTML or JSON reports
 python main.py samples/buggy_sample.c --html report.html
-```
-
-### 5. Export Machine-Readable JSON for CI/CD
-```bash
 python main.py samples/buggy_sample.c --json report.json
-```
 
-### 6. Inspect Control Flow Graphs (CFG)
-```bash
+# Inspect CFG, Call Graph, or AST
 python main.py samples/clean_sample.c --cfg
-```
-
-### 7. Inspect Inter-Procedural Call Graph
-```bash
 python main.py samples/clean_sample.c --callgraph
-```
-
-### 8. Dump Abstract Syntax Tree (AST)
-```bash
 python main.py samples/clean_sample.c --ast
 ```
 
----
+### Run Tests
 
-## 📊 Compiler Theory Concepts Implemented
-
-| Compiler Phase | Implementation Details in This Project | Relevant Module |
-|---|---|---|
-| **Lexical Analysis** | Finite-state scanner, comments preservation, source line/col tracking | `lexer.py`, `tokens.py` |
-| **Syntax Analysis** | Recursive descent predictive parsing, formal C subset grammar | `parser.py`, `ast_nodes.py` |
-| **Semantic Analysis** | Lexical scope chains, type inference, symbol table lookup | `type_checker.py`, `symbol_table.py` |
-| **Intermediate Flow** | Basic block partitioning, edge wiring, loop back-edges | `cfg.py` |
-| **Data Flow Analysis** | Reaching definitions, uninitialized variables, unused definitions | `analysis.py` |
-| **Control Flow Analysis** | Unreachable block reachability, post-return dead code detection | `analysis.py` |
-| **Code Synthesis** | AST unparsing, program transformation, patch generation | `autofix.py` |
-| **Program Analytics** | Cognitive Complexity, Halstead volume, AST subtree hashing | `analysis.py`, `clones.py` |
+```bash
+python test_analyzer.py
+```
